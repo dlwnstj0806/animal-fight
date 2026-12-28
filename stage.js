@@ -47,7 +47,7 @@ class FX{
 class Trail{ // 주먹 궤적
   constructor(scene,color){this.n=14;this.h=[];const g=this.geo=new THREE.BufferGeometry;this.P=new Float32Array(this.n*6);this.C=new Float32Array(this.n*8);g.setAttribute('position',new THREE.BufferAttribute(this.P,3));g.setAttribute('color',new THREE.BufferAttribute(this.C,4));const I=[];for(let i=0;i<this.n-1;i++){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}g.setIndex(I);this.c=new THREE.Color(color);this.m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:2,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));this.m.frustumCulled=false;scene.add(this.m)}
   update(p,on,w,dt){this.k=(this.k||0)+dt;if(this.k>.008||!this.h.length){this.k=0;this.h.unshift({x:p.x,y:p.y,z:p.z,o:on?1:0,w});if(this.h.length>this.n)this.h.pop()}
-    const h=this.h;let vis=false;for(let i=0;i<this.n;i++){const a=h[Math.min(i,h.length-1)],b=h[Math.min(i+1,h.length-1)]||a;let dx=a.x-b.x,dy=a.y-b.y;const l=Math.hypot(dx,dy)||1;const q=1-i/(this.n-1),W=a.w*q;const nx=-dy/l*W,ny=dx/l*W;this.P.set([a.x+nx,a.y+ny,a.z,a.x-nx,a.y-ny,a.z],i*6);const o=a.o*q*.55*Math.min(1,l*14);if(o>.01)vis=true;this.C.set([this.c.r,this.c.g,this.c.b,o,this.c.r,this.c.g,this.c.b,o*.2],i*8)}
+    const h=this.h;let vis=false;for(let i=0;i<this.n;i++){const a=h[Math.min(i,h.length-1)],b=h[Math.min(i+1,h.length-1)]||a;let dx=a.x-b.x,dy=a.y-b.y;const l=Math.hypot(dx,dy)||1;const q=1-i/(this.n-1),W=a.w*q;const nx=-dy/l*W,ny=dx/l*W;this.P.set([a.x+nx,a.y+ny,a.z,a.x-nx,a.y-ny,a.z],i*6);const o=a.o*q*(.5+a.w*.9)*Math.min(1,l*14);if(o>.01)vis=true;this.C.set([this.c.r,this.c.g,this.c.b,o,this.c.r,this.c.g,this.c.b,o*.2],i*8)}
     this.m.visible=vis;this.geo.attributes.position.needsUpdate=this.geo.attributes.color.needsUpdate=true}
 }
 /* ---------------- 소리 (전부 합성) ---------------- */
@@ -92,6 +92,7 @@ const Snd={on:true,c:null,
     if(k=='blow'){for(let i=0;i<9;i++)this.tone(t+i*.045,.07,(240+i*34)*r,(420+i*50)*r,.13,'sine')}
     if(k=='trap'){this.tone(t,.28,240*r,820*r,.3,'sine');this.tone(t+.05,.2,500,1300,.12,'sine')}
     if(k=='item'){[0,.07,.14].forEach((d,i)=>this.tone(t+d,.16,[660,880,1320][i]*p,[660,880,1320][i]*p,.22,'triangle'))}
+    if(k=='combo'){if(p>1){const f=420*Math.pow(1.075,Math.min(p,14));this.tone(t,.09,f,f*1.02,.09,'triangle')}return}
     if(k=='pop'){this.tone(t,.07,1500*r,260,.4,'sine');this.noise(t,.22,1200,5200,.45*p,'bandpass',.6)}
     if(k=='school'){this.noise(t,1.1,500,2600,.42*p,'bandpass',.5);for(let i=0;i<12;i++)this.tone(t+i*.07,.05,rnd(1500,2600),rnd(1800,3000),.035,'triangle')}
     if(k=='wave'){this.noise(t,2.3,160,900,1.1,'lowpass',.8);this.noise(t+.3,1.9,500,2600,.4,'bandpass',.5)}
@@ -110,3 +111,14 @@ const Snd={on:true,c:null,
 // 효과와 소리의 난수는 경기 계산과 섞이지 않게 한다
 for(const k of Object.getOwnPropertyNames(FX.prototype))if(k!='constructor')FX.prototype[k]=Dice.free(FX.prototype[k]);
 for(const k in Snd)if(typeof Snd[k]=='function')Snd[k]=Dice.free(Snd[k]);
+
+/* 잔상: 움직이는 순간의 자세를 찍어 두고 빛깔 있는 그림자로 남긴다 */
+class Ghosts{
+  constructor(root){this.root=root;this.a=[]}
+  make(f){const g={f,t:9,m:[]};f.r.g.traverse(o=>{if(!o.isSkinnedMesh||o.lod)return;const k=new THREE.Skeleton(o.skeleton.bones,o.skeleton.boneInverses);k.boneMatrices=new Float32Array(o.skeleton.boneMatrices.length);k.computeBoneTexture();k.update=()=>{};
+      const m=new THREE.SkinnedMesh(o.geometry,new THREE.MeshBasicMaterial({color:f.C.trail,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));m.bindMode='detached';m.skeleton=k;m.bindMatrix.copy(o.bindMatrix);m.bindMatrixInverse.copy(o.bindMatrixInverse);m.matrixAutoUpdate=false;m.frustumCulled=false;m.visible=false;m.renderOrder=2;m.updateMatrixWorld=()=>{};this.root.add(m);g.m.push([m,o,k])});return g}
+  add(f,o=.4){let L=this.a.filter(g=>g.f===f);if(L.length<4){const g=this.make(f);if(!g.m.length)return;this.a.push(g);L.push(g)}const g=L.reduce((a,b)=>b.t>a.t?b:a);g.t=0;g.o=o;f.r.g.updateMatrixWorld(true);
+    for(const [m,s,k] of g.m){s.skeleton.update();k.boneMatrices.set(s.skeleton.boneMatrices);const n=k.boneTexture.image.data;n.set(k.boneMatrices.subarray(0,Math.min(n.length,k.boneMatrices.length)));k.boneTexture.needsUpdate=true;m.geometry=s.geometry;m.matrixWorld.copy(s.matrixWorld);m.matrixWorld.elements[14]-=.5;m.bindMatrixInverse.copy(s.matrixWorld).invert();m.visible=true}}
+  update(dt){for(const g of this.a){if(g.t>.3)continue;g.t+=dt;const q=1-g.t/.26;for(const [m] of g.m){m.visible=q>0;m.material.opacity=Math.max(0,q)*g.o*.6}}}
+  drop(f){this.a=this.a.filter(g=>{if(g.f!==f)return true;for(const [m,,k] of g.m){this.root.remove(m);m.material.dispose();k.dispose()}return false})}
+}

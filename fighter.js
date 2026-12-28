@@ -36,7 +36,7 @@ FISH.jd={d:.62,c:.46,sw:.08,tr:'s5',spin:-2,ns:1,hits:[[.11,.19,.17,2.2,.6,0],[.
 FISH.air={...FISH.up,d:.6,hits:FISH.up.hits.map(h=>{h=[...h];h[0]=.15;h[1]=.42;h[4]=66;return h}),push:[]};
 const GW=.27,GP=.11,HP=1000,ARENA=5.15,C_MOUTH=12,_J=new V3;
 // 덩치와 사거리 차이를 메우는 짝별 피해 보정 [공격자+맞는 쪽]
-const VS={fishbeluga:0.61,belugafish:1.37,fishdino:0.93,dinofish:1.13,pigbeluga:0.79,belugapig:1.19,pigdino:0.99,dinopig:0.99,belugadino:1.36,dinobeluga:0.69,fishpig:1.04,pigfish:0.93,pigeonpig:1.30,pigpigeon:0.77,pigeonbeluga:0.76,belugapigeon:1.30,pigeonfish:1.32,fishpigeon:0.82,pigeondino:1.01,dinopigeon:1.04};
+const VS={fishbeluga:0.64,belugafish:1.31,fishdino:0.90,dinofish:1.17,pigbeluga:0.68,belugapig:1.37,pigdino:1.01,dinopig:0.97,belugadino:1.32,dinobeluga:0.71,fishpig:1.14,pigfish:0.85,pigeonpig:1.13,pigpigeon:0.89,pigeonbeluga:0.81,belugapigeon:1.22,pigeonfish:1.46,fishpigeon:0.74,pigeondino:1.09,dinopigeon:0.96};
 class Fighter{
   constructor(id,tex,W,i,alt){const C=this.C=CHAR[id];this.id=id;this.W=W;this.i=i;this.r=C.rig(tex[id]);if(alt)this.r.mat.color.set(C.alt);this.M=C.moves;this.base=C.base;this.jet=C.jet?new Jet(W.scene,tex.jet):null;this.bub=C.jet?new Blanket(this):null;this.sci=C.snip?new Shears(this):null;this.bar=C.snip?new Barber(this):null;this.son=C.sonic?new Sonic(this):null;this.let=C.sonic?new Speakers(this):null;this.ars=C.gun?new Arsenal(this):null;this.gn=0;this.body=bodyOf(id,this.r,C.arm||(C.fly?/^f[AB]/:/^(ha|fa|ua)/)).map(b=>({...b,x:0,y:0,z:0}));W.scene.add(this.r.g);
     this.trail=new Trail(W.scene,C.trail);this.trail2=new Trail(W.scene,C.trail);if(!C.fly)this.r.onStep=(x,p)=>{if(!this.air){Snd.play('step',p>.5?1.6:.8);W.fx.dust(x,p>.5?3:1,p>.5?.8:.45);if(p>.5)W.shake(.03)}};
@@ -48,10 +48,14 @@ class Fighter{
   take(k){if(this.buf[k]>0){this.buf[k]=0;return true}return false}
   go(st,t=0){this.st=st;if(st!='trap')this.hold=null;this.t=t;if(st!='atk')this.mv=null}
   get free(){return this.st=='idle'||this.st=='guard'}
-  start(n){const m=this.M[n],hot=this.st=='atk'&&this.landed&&this.mn[0]=='j',link=this.st=='atk'&&this.mv&&!this.mv.spin&&!this.mv.turn&&!this.mv.drill;this.ge=false;this.gh=0;this.gp=true;if((m.shears||m.barber)&&this.bar.on||m.shears&&this.sci.on)return false;if(m.letters&&this.let.on)return false;if(m.cost){if(this.mp<m.cost)return false;this.mp-=m.cost}if(this.st=='atk')this.abort();this.from=link?{...this.lt}:null;this.chase=false;this.link=!!link&&this.comboT>0;this.mv=m;this.mn=n;this.go('atk');this.hitset=[];this.gn=0;this.gs=false;this.landed=false;this.swung=false;this.pi=0;this.qk=false;this.swN=0;
+  // 속도를 한 프레임에 바꾸지 않고 빠르게 가속한다
+  surge(v,dt,a=330){this.vx+=clamp(v-this.vx,-a*dt,a*dt)}
+  // 맞힌 순간부터 잠깐(c초) 뒤면 다음 기술로 이을 수 있다
+  linked(c){return this.landed&&this.t>this.ht+c&&this.o.st!='block'&&this.o.st!='guard'}
+  start(n){const m=this.M[n],hot=this.st=='atk'&&this.landed&&this.mn[0]=='j',link=this.st=='atk'&&this.mv&&!this.mv.spin&&!this.mv.turn&&!this.mv.drill;this.ge=false;this.gh=0;this.gp=true;if((m.shears||m.barber)&&this.bar.on||m.shears&&this.sci.on)return false;if(m.letters&&this.let.on)return false;if(m.cost){if(this.mp<m.cost)return false;this.mp-=m.cost}if(this.st=='atk')this.abort();this.from=link?{...this.r.s.x}:null;this.ht=9;this.chase=false;this.link=!!link&&this.comboT>0;this.mv=m;this.mn=n;this.go('atk');this.hitset=[];this.gn=0;this.gs=false;this.landed=false;this.swung=false;this.pi=0;this.pt=0;this.qk=false;this.swN=0;
     if(!(this.bl>0))this.r.want=Math.sign(this.o.x-this.x)||this.r.want;this.dir=this.r.want;
     if(this.C.sonic){if(m.say)Snd.vo(m.say,m.rate)}else if(m.voice){Snd.play(this.C.voice,m.voice)}else if(n=='h'||n=='up'||n=='j3'||n=='jd')Snd.play(this.C.voice,.7);
-    if(hot&&(n=='h'||n=='up')){const a=m.hits.length?m.hits[0][0]:m.jet?m.jet.t[0]:m.guns?m.guns[0]:0;this.t=Math.max(0,a-.17)}
+    if(hot&&(n=='h'||n=='up')){const a=m.hits.length?m.hits[0][0]:m.jet?m.jet.t[0]:m.guns?m.guns[0]:0;this.t=Math.max(0,a-.145)}
     if(n=='su'){Snd.play('super');this.W.superFlash(this)}return true}
   tryAttack(){const c=this.ctl;
     if(this.mp>=100&&this.take('u')&&!this.air)return this.start('su');
@@ -116,9 +120,10 @@ class Fighter{
         if(pig)r.aim=this.C.pose?(m.tr=='tip'&&this.mn[0]=='j'?clamp(oc.y-this.y-1.35,-.7,1)*26:0):clamp(oc.y-(this.y+r.b.chest.position.y+.36),-.75,.7);else r.aim=clamp(Math.atan2(oc.y-(this.y+.05),Math.max(.35,(oc.x-this.x)*this.dir))/D2R,-55,55)*(this.mn=='h'||this.mn[0]=='j'?1:0);
         if(!pig&&this.mn!='sp'&&this.mn!='su'&&!this.chase){T.p+=r.aim*.45;const hy=clamp(oc.y-.12,.55,2.5)-this.y;this.vy+=(clamp(hy*5,-3,3)-this.vy)*(1-Math.exp(-dt*9))}
         this.vx*=Math.exp(-dt*(pig?9:7));if(!pig&&(this.mn=='sp'||this.mn=='su'))this.vy*=Math.exp(-dt*6);
-        while(m.push&&this.pi<m.push.length&&t>=m.push[this.pi][0]){const gap=Math.abs(oc.x-me.x);this.vx=m.push[this.pi][1]*this.dir*(gap<.95?.15:1+clamp((this.W.near-2.2)*1.6,0,1.6));this.pi++}
+        if(this.pt>0){this.pt-=dt;this.surge(this.pv,dt)}
+        while(m.push&&this.pi<m.push.length&&t>=m.push[this.pi][0]){const gap=Math.abs(oc.x-me.x);this.pt=.05;this.pv=m.push[this.pi][1]*this.dir*(gap<.95?.15:1+clamp((this.W.near-2.2)*1.6,0,1.6));this.pi++}
         if(m.hits.length&&!m.run&&!m.drill&&!m.flurry&&!this.air&&!(this.bl>0)&&this.W.clash&&t<m.hits[0][0]&&t>.02){const g=this.W.gap,lt=this.mn[0]=='j';
-          const cm=this.link&&o.st=='hit';if(g>.03&&g<(cm?2.4:lt?.7:.95)&&(o.x-this.x)*this.dir>0&&!['down','up','ko','fall'].includes(o.st))this.vx=this.dir*Math.max(this.vx*this.dir,Math.min((g-.01)/Math.max(.025,m.hits[0][0]-t),cm?12:5.6))}
+          const cm=this.link&&o.st=='hit';if(g>.03&&g<(cm?2.4:lt?.7:.95)&&(o.x-this.x)*this.dir>0&&!['down','up','ko','fall'].includes(o.st))this.surge(this.dir*Math.max(this.vx*this.dir,Math.min((g-.01)/Math.max(.025,m.hits[0][0]-t)*1.15,cm?16:5.6)),dt,cm&&g>.5?620:330)}
         // 난타 초필살은 상대 앞까지 단숨에 달려든다
         if(m.flurry&&t>.2&&t<.46&&this.W.clash&&this.W.gap>.08){const g=Math.abs(o.x-this.x)-(this.W.near||1.2);if(g>0)this.vx=this.dir*Math.min(15,g/Math.max(.05,.44-t));if(Math.random()<dt*50)this.W.fx.dust(this.x,2,1)}
         if(m.run&&t>m.run[0]&&t<m.run[1]){this.vx=m.run[2]*this.dir*(this.landed?.35:1);if(Math.random()<dt*40)this.W.fx.dust(this.x-this.dir*.4,1,.9)}
@@ -132,15 +137,17 @@ class Fighter{
         this.checkHits(m,t);
         if(this.st!='atk')break;
         if(this.landed||t>.2){ // 연계
-          if(this.mn[0]=='j'&&t>m.c){if(this.landed){if(this.mp>=100&&this.take('u')){this.start('su');break}if(this.mp>=34&&this.take('s')){this.start('sp');break}if(this.take('h')){this.start(c.y<-.4?'up':'h');break}}
+          if(this.mn[0]=='j'&&(t>m.c||this.linked({j1:.035,j2:.045}[this.mn]??.085))){if(this.landed){if(this.mp>=100&&this.take('u')){this.start('su');break}if(this.mp>=34&&this.take('s')){this.start('sp');break}if(this.take('h')){this.start(c.y<-.4?'up':'h');break}}
             const nx={j1:'j2',j2:'j3'}[this.mn];if(nx&&this.take('l')){this.start(c.y<-.4||this.pd?'jd':nx);break}}}
         // 강공격이나 대공기를 맞히면 필살기로 잇거나, 날아가는 상대를 쫓아가 내려찍는다
-        if(this.landed&&(this.mn=='h'||this.mn=='up')&&!this.air&&o.st!='block'&&o.st!='guard'&&t>(m.guns?m.guns[1]:m.jet?m.jet.t[1]:m.hits.length?m.hits[0][0]:0)+(this.mn=='up'?.17:.12)){
+        if(this.landed&&(this.mn=='h'||this.mn=='up')&&!this.air&&o.st!='block'&&o.st!='guard'&&t>(m.guns?m.guns[1]:m.jet?m.jet.t[1]:m.hits.length?m.hits[0][0]:0)+(this.mn=='up'?.13:.09)){
           if(this.mp>=100&&this.take('u')){this.start('su');break}if(this.mp>=34&&this.take('s')){this.start('sp');break}
           if(!this.chased&&o.inv<=0&&!['ko','down','up'].includes(o.st)&&(this.take('l')||this.take('h'))){this.start('air');if(this.M.ch)this.mv=this.M.ch;this.chase=true;this.chased=true;this.dir=r.want=Math.sign(o.x-this.x)||this.dir;if(pig){this.air=true;this.y=.06;this.vy=4}this.W.fx.dust(this.x,10,1.3);this.W.fx.streak(this.x,this.y+(pig?1:0),this.dir);Snd.play('swing',1.6);this.W.tag(this,5);break}}
+        // 돌진 필살기를 맞힌 뒤에도 초필살기나 추격타로 잇는다
+        if(this.mn=='sp'&&m.hits.length&&this.linked(.1)&&!['ko','down','up'].includes(o.st)&&o.inv<=0){if(this.mp>=100&&!this.air&&this.take('u')){this.start('su');break}if(!this.chased&&this.take('l')){this.start('air');if(this.M.ch)this.mv=this.M.ch;this.chase=true;this.chased=true;this.dir=r.want=Math.sign(o.x-this.x)||this.dir;if(pig){this.air=true;this.y=.06;this.vy=4}this.W.fx.streak(this.x,this.y+(pig?1:0),this.dir);Snd.play('swing',1.6);this.W.tag(this,5);break}}
         // 추격: 상대가 떨어질 자리로 휘어 들어간다
         if(this.chase&&this.st=='atk'&&!this.landed&&t<.34&&o.st!='ko'){const k=Math.max(.045,(m.hits[0][0]+.05)-t),near=(this.W.near||1.2)*.72,gx=o.x+o.vx*k*.6-this.dir*near-this.x,gy=pig?Math.max(0,oc.y-(this.C.tall?1.15:.85))-this.y:clamp(oc.y+.25,.5,3.6)-this.y;
-          this.vx=clamp(gx/k,-17,17);this.vy=clamp(gy/k,-13,13)+(pig?19*dt:0);if(Math.random()<dt*60)this.W.fx.streak(this.x,this.y+(pig?1:0),this.dir)}
+          this.surge(clamp(gx/k,-17,17),dt,520);this.vy=clamp(gy/k,-13,13)+(pig?19*dt:0);if(Math.random()<dt*60)this.W.fx.streak(this.x,this.y+(pig?1:0),this.dir)}
         if(this.chase&&this.landed&&pig){this.vy=Math.min(this.vy,.5)-dt*8;this.vx*=Math.exp(-dt*8)}
         if(this.mn=='air'){T.plant=0;T.fly=.25;T.fry=.2}
         if(t>=m.d||m.swarm&&t>2.1&&o.st!='trap'&&!this.W.busy())this.endAtk();}break;
@@ -242,7 +249,7 @@ class Fighter{
     // 공중에 뜬 상대는 다섯 번까지만 이어 때릴 수 있고, 한 번에 많이 맞은 뒤에는 피해가 줄어든다
     if(this.st=='fall'&&!ult)this.jg+=(h[2]=='gun'||h.jet)&&h[4]<45?.34:1;if(ult&&this.cdm>200&&dmg>9)dmg=Math.round(dmg*.7);if(!ult&&this.cdm>260)dmg=Math.max(1,Math.round(dmg*.45));this.cdm+=dmg;
     const out=!ult&&(lv<3&&a.mn!='su'&&!h.jet&&a.combo>=(mel?6:12)||this.jg>=5||this.cdm>420);if(out){kd=1;ky=4.5;kx=Math.max(kx,4)}
-    this.hp=Math.max(0,this.hp-dmg);a.dd+=dmg;a.mc=Math.max(a.mc,a.combo);this.rouse();a.landed=true;a.gain(h.jet||h[2]=='gun'&&h[4]<40?2:a.mn=='su'?0:big?13:8);this.gain(big?9:5);W.popup(x,y,a.combo,dmg);
+    this.hp=Math.max(0,this.hp-dmg);a.dd+=dmg;a.mc=Math.max(a.mc,a.combo);this.rouse();if(mel&&!a.landed)a.ht=a.t;a.landed=true;Snd.play('combo',a.combo);if(mel&&lv>1||big)W.impact(a,this,lv,!!ch);a.gain(h.jet||h[2]=='gun'&&h[4]<40?2:a.mn=='su'?0:big?13:8);this.gain(big?9:5);W.popup(x,y,a.combo,dmg);
     const pow=mel?[.6,.8,1.1,1.45,1.7][lv]*(ch?1.15:1):clamp(dmg/70,.55,1.6);if(h.jet){W.fx.splash(x,y,dir,rnd(1,1.5),.32);W.fx.splash(x,y,-dir,rnd(.6,1),.26);Snd.play('jet',1.3)}else{W.fx.hit(x,y,dir,pow,this.C.fly?'fish':'');Snd.play('hit',clamp(pow,.6,1.4))};if(h[2][0]=='f'||a.C.brass&&h[2][0]=='h'&&h[2]!='head')Snd.play('brass',pow);if(h[2]=='belly'){Snd.play('flop',1.5);a.r.jolt(dir,2.2)}if(h[2]=='tip'){W.fx.slash(x,y,1+pow*.5);W.fx.hair(x,y,this.C.hair,4+pow*4)}if(h[2]=='tip'||h[2]=='shears')Snd.play('snip',1.3);this.flash=1;W.shake(mel?[.03,.05,.1,.19,.24][lv]:.05+.09*pow);if(lv>1&&h[2]!='gun'){W.fx.burst(x,y,dir,pow,a.C.trail);W.punch([0,0,.035,.075,.1][lv]*(ch?1.35:1));if(lv>2&&!(ult&&!kd)){W.lines(x,y,lv>3||ch?1:.75);W.roll(dir*(lv>3?1.25:1))}}if(ch){W.tag(a,ch);W.fx.counter(x,y,pow)}W.cheer(.25+pow*.35);
     const lt=h[2]=='gun'&&h[4]<40,st=this.hp<=0?.15:lt?.022:([.034,.044,.066,.09,.115][lv]*(mel&&mel.mn=='su'&&lv<1?.55:1)+(ch&&mel?.02:0));this.stop=a.stop=st;this.shk=[.035,.045,.065,.09,.1][lv]*(lt?.5:1);a.shk=0;this.snap=!lt;if(mel)a.snap=true;if(ch==1&&lv>2&&this.hp>0)W.slowmo(.6,.16);
     if(arm&&this.hp>0){this.r.s.kick(pig?'cL':'p',-90);return}
