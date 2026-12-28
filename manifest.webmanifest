@@ -1,0 +1,1 @@
+{"name": "동물 격투", "short_name": "동물 격투", "start_url": "./", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape", "background_color": "#e9e8e4", "theme_color": "#101417", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"}]}
