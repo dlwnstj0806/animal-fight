@@ -4,3 +4,5 @@
 
 - 하기: https://dlwnstj0806.github.io/animal-fight/
 - 아이폰은 공유 → "홈 화면에 추가"로 설치하면 꽉 찬 화면으로 열립니다.
+
+무단 복제와 재배포를 금지합니다. 자세한 내용은 [COPYRIGHT.md](COPYRIGHT.md)를 보세요.
