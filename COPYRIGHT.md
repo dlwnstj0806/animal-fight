@@ -1,7 +1,5 @@
 # 저작권 안내
 
 Copyright (c) 2026 dlwnstj0806. All rights reserved.
-
-이 게임의 코드와 구성은 허락 없이 복제, 수정, 재배포하거나 다른 사이트에 올릴 수 없습니다.
-배포본의 로직 코드(app.js)는 난독화되어 있고, 지정된 주소에서만 실행됩니다.
-포함된 공개 라이브러리: three.min.js (three.js, MIT), peerjs.min.js (PeerJS, MIT — peerjs-LICENSE.txt)
+허락 없이 복제·수정·재배포·재호스팅 금지. 배포본 로직(app.js)은 난독화 + 주소 잠금.
+공개 라이브러리: three.js(MIT), PeerJS(MIT, peerjs-LICENSE.txt)
